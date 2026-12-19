@@ -46,3 +46,18 @@ jobs:
 
       - name: dbt build (models + tests)
         run: dbt build --project-dir dbt --profiles-dir dbt
+
+  # GitHub disables scheduled workflows after 60 days with no repository
+  # activity (this happened on 2026-12-14). Re-enabling the workflow through
+  # the API on each scheduled run resets that timer without needing commits.
+  keepalive:
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write
+    steps:
+      - name: Keep the scheduled workflow enabled
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X PUT "repos/${{ github.repository }}/actions/workflows/dbt.yml/enable"
